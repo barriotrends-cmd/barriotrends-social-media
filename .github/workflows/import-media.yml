@@ -1,0 +1,46 @@
+name: Import Buffer media
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify media
+        run: |
+          set -euo pipefail
+          mkdir -p carousel
+          download() {
+            local dest="$1" url="$2" expect="$3"
+            curl -fsSL --retry 5 --retry-delay 2 -A "BarrioTrends-scheduler/1.0" -o "$dest" "$url"
+            local got
+            got=$(wc -c < "$dest")
+            if [ "$got" -ne "$expect" ]; then
+              echo "SIZE MISMATCH $dest expected $expect got $got"
+              exit 1
+            fi
+            echo "OK $dest $got"
+          }
+          download s4.png "https://tmpfiles.org/dl/1796271248.5ec2c9a8c47ccbff/w7AkuKNFO1ye/s4.png" 387856
+          download s2.png "https://tmpfiles.org/dl/1796271249.6de11b9f5c1b0568/wPAIuoNzO7td/s2.png" 189302
+          download static3-cream.png "https://tmpfiles.org/dl/1796271247.187b1a0ff2b95351/wnAOuJN2Ou7J/static3-cream.png" 152346
+          download ask-ai-v2.mp4 "https://tmpfiles.org/dl/1796271246.67c519c4402d8276/wvA6uDNCOJ56/ask-ai-v2.mp4" 13033033
+          download carousel/pos1.png "https://tmpfiles.org/dl/1796271250.49a0bf6c4a24b203/wMAaukNEOEbH/pos1.png" 108798
+          download carousel/pos2.png "https://tmpfiles.org/dl/1796271251.5973c718103781ac/wgAAuBNLOia2/pos2.png" 66691
+          download carousel/pos3.png "https://tmpfiles.org/dl/1796271252.bb899dade11eb5ae/w7AlugNLOP3Z/pos3.png" 69755
+          download carousel/pos4.png "https://tmpfiles.org/dl/1796271253.ed031b04ab0e2892/wTAOuXNPONux/pos4.png" 83839
+          download carousel/pos5.png "https://tmpfiles.org/dl/1796271254.b19d5b6cf488ab23/w9AmuONfO6iF/pos5.png" 66887
+          download carousel/pos6.png "https://tmpfiles.org/dl/1796271255.53d8c34e8460519f/wuAOuNNDOlIw/pos6.png" 60798
+          download carousel/pos7.png "https://tmpfiles.org/dl/1796271256.e7b1ef6119739236/wBA5u0NEOoD2/pos7.png" 61611
+          download carousel/pos8.png "https://tmpfiles.org/dl/1796271257.7eb47b1876daa1fa/wyAWuKNXOu2T/pos8.png" 65603
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add s4.png s2.png static3-cream.png ask-ai-v2.mp4 carousel/
+          git status
+          git commit -m "Add scheduled social media assets for Buffer"
+          git push
