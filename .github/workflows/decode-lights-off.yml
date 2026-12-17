@@ -1,0 +1,31 @@
+name: Decode lights-off media
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode and verify
+        run: |
+          set -euo pipefail
+          cat lights-off-upload/part_* | base64 -d > lights-off-dec17.mp4
+          got=$(wc -c < lights-off-dec17.mp4)
+          if [ "$got" -ne 9746296 ]; then echo "SIZE MISMATCH got $got"; exit 1; fi
+          echo "f6d45c99d37e29c518c1b1d2a5ba73c8  lights-off-dec17.mp4" | md5sum -c
+      - name: Commit and push (rebase, retry)
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r -q lights-off-upload
+          git add lights-off-dec17.mp4
+          git commit -m "Add lights-off Reel media for Buffer"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          exit 1
