@@ -1,0 +1,35 @@
+name: Decode Google Call Reel and holiday static media
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode and verify
+        run: |
+          set -euo pipefail
+          cat gcr-upload/part_* | base64 -d > google-call-reel-FINAL.mp4
+          got=$(wc -c < google-call-reel-FINAL.mp4)
+          if [ "$got" -ne 18683722 ]; then echo "SIZE MISMATCH reel got $got"; exit 1; fi
+          echo "469161c019e000312a1a1ce5b3385d54  google-call-reel-FINAL.mp4" | md5sum -c
+          base64 -d hs-upload/part_00 > holiday-hours-static-v4.png
+          got=$(wc -c < holiday-hours-static-v4.png)
+          if [ "$got" -ne 157950 ]; then echo "SIZE MISMATCH static got $got"; exit 1; fi
+          echo "800c09e61766eea9f07126a371b158ef  holiday-hours-static-v4.png" | md5sum -c
+      - name: Commit and push (rebase, retry)
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r -q gcr-upload hs-upload
+          git add google-call-reel-FINAL.mp4 holiday-hours-static-v4.png
+          git commit -m "Add Google Call Reel and holiday static v4 media for Buffer"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          exit 1
