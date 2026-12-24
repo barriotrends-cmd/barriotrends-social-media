@@ -1,0 +1,44 @@
+name: Decode Dec 24 carousel media
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode and verify
+        run: |
+          set -euo pipefail
+          cat dec24-upload/part_* | base64 -d > /tmp/dec24-final.tar
+          echo "376400b50fff1360fdbf207274833545  /tmp/dec24-final.tar" | md5sum -c
+          mkdir -p dec24-carousel
+          tar -xf /tmp/dec24-final.tar -C dec24-carousel
+          cd dec24-carousel
+          md5sum -c <<'EOF'
+          73f9ce1831b9f51ede2ef0f37e5f4ce2  slide01.png
+          e061be31ae27e1d7ff78291c18c1d178  slide02.png
+          db9b7f10524a460769d21130fc1d9594  slide03.png
+          f35f5aa3d9331361cee5c36cb5163749  slide04.png
+          e53acb54e75f59f980fa552afd45077d  slide05.png
+          fe16df41d7995c96c42698b0653a3de9  slide06.png
+          adbf53420939868b8fdd95ff91776807  slide07.png
+          2bb2ad521fa61c9d2f0adfbed964b13c  slide08.png
+          d7623217e1b29e7356465a79c265d67b  slide09.png
+          EOF
+          ls -la
+      - name: Commit and push (rebase, retry)
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r -q dec24-upload
+          git add dec24-carousel
+          git commit -m "Add Dec 24 carousel slides 01-09 for Buffer"
+          for i in 1 2 3 4 5 6; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          exit 1
